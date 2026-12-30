@@ -50,14 +50,14 @@ for d in "$B" "$R"; do
 done
 
 chroot "$B" /sbin/apk add --no-cache build-base linux-headers bash autoconf automake libtool \
-  pkgconf gettext-dev meson unzip gtk4.0-dev gtkmm4-dev glibmm2.68-dev libadwaita-dev libgtop-dev librsvg-dev polkit-dev util-linux-dev zlib-dev openssl-dev libtirpc-dev attr-dev eudev-dev gtk+3.0-dev
+  pkgconf gettext-dev meson unzip gtk4.0-dev gtkmm4-dev glibmm-dev libadwaita-dev libgtop-dev librsvg-dev polkit-dev util-linux-dev zlib-dev openssl-dev libtirpc-dev attr-dev eudev-dev gtk+3.0-dev
 mkdir -p "$B/src"; cp "$ROOT"/sources/*.tar.* "$ROOT/sources/gnome-system-monitor-51_1.zip" "$ROOT/build/gsm.sh" "$B/src/"; cp "$ROOT/src/metro.c" "$ROOT/build/chroot-build.sh" "$B/src/"
 chroot "$B" /bin/sh /src/chroot-build.sh
 chroot "$B" /bin/sh /src/gsm.sh
 
 chroot "$R" /sbin/apk add --no-cache xorg-server xf86-input-libinput xinit xhost setxkbmap \
   eudev dbus gtk+3.0 openbox pcmanfm mousepad zathura zathura-pdf-mupdf adwaita-icon-theme \
-  font-opensans font-dejavu gtk4.0 gtkmm4 glibmm2.68 libadwaita libgtop librsvg glib tzdata kbd-bkeymaps libtirpc libuuid libblkid libcrypto3 zlib libintl
+  font-opensans font-dejavu gtk4.0 gtkmm4 glibmm libadwaita libgtop librsvg glib tzdata kbd-bkeymaps libtirpc libuuid libblkid openssl zlib libintl
 
 echo "== Install our own builds"
 tar -C "$B/out" -cf - . | tar -C "$R" --keep-directory-symlink -xf -
