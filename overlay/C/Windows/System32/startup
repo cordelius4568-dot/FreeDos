@@ -1,0 +1,13 @@
+#!/bin/sh
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+if [ "$1" != sysinit ]; then exec /sbin/init; fi
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev
+mkdir -p /dev/pts /dev/shm /run/metro
+mount -t devpts devpts /dev/pts
+mount -t tmpfs -o nosuid,nodev shm /dev/shm
+mount -t tmpfs -o nosuid,nodev,noexec,mode=1777 tmp /C/Windows/Temp
+rm -rf /tmp; ln -s /C/Windows/Temp /tmp
+echo 0 > /proc/sys/kernel/sysrq
+udevd --daemon; udevadm trigger --action=add; udevadm settle
+grep -qw metro.test /proc/cmdline && exec /C/Windows/System32/selftest
+exit 0

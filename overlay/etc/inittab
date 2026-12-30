@@ -1,0 +1,4 @@
+::sysinit:/C/Windows/System32/startup sysinit
+tty1::respawn:/C/Windows/System32/session
+::ctrlaltdel:/sbin/reboot
+::shutdown:/sbin/zpool export -a

@@ -1,0 +1,30 @@
+#!/bin/sh
+# tty1: unlock vault -> Metro interface -> lock vault
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+U=$(cat /etc/metro-user)
+zcat /usr/share/bkeymaps/tr/trq.bmap.gz | loadkmap
+clear; echo "MetroOS"; echo
+if ! zpool import -f -N -o cachefile=none -d /dev C 2>/dev/null; then
+  if zpool import -d /dev 2>/dev/null | grep -q 'pool: C$'; then
+    echo "Pool C was found but could not be imported:"; zpool import -f -N -d /dev C
+    sleep 30; exit 1
+  fi
+  /C/Windows/System32/setup || { sleep 5; exit 1; }
+fi
+if ! zfs load-key C; then zpool export C; sleep 5; exit 1; fi
+zfs mount -a
+chown "$U:$U" "/C/Users/$U" "/C/Users/$U/Documents"
+chown "$U:$U" "/C/Users/$U/Desktop"
+chmod 700 "/C/Users/$U"
+rm -rf /run/metro; mkdir -p /run/metro/req; chown "$U" /run/metro/req; chmod 700 /run/metro/req
+xinit /C/Windows/System32/metro-x -- /usr/bin/Xorg :0 vt1 -nolisten tcp -keeptty >/C/Windows/Logs/xorg.log 2>&1
+action=$(cat /run/metro/req/action 2>/dev/null)
+pkill -KILL -u "$U"; sleep 1
+umount /C/USB 2>/dev/null
+zfs snapshot -r "C/Users@lock-$(date +%Y%m%d-%H%M%S)"
+sync
+zpool export C || zpool export -f C
+case $action in
+  poweroff) poweroff ;;
+  reboot) reboot ;;
+esac

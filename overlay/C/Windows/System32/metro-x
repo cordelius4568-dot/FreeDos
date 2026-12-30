@@ -1,0 +1,22 @@
+#!/bin/sh
+# X session (root). Privileged work happens only through fixed requests.
+U=$(cat /etc/metro-user)
+setxkbmap tr
+xhost "+si:localuser:$U"
+usb() {
+  while sleep 1; do
+    r=$(head -c3 /run/metro/req/usb 2>/dev/null) || continue
+    rm -f /run/metro/req/usb
+    umount /C/USB 2>/dev/null
+    [ "$r" = in ] || continue
+    for p in /sys/block/sd*/sd*[0-9]; do
+      [ -e "$p" ] && [ "$(cat ${p%/*}/removable)" = 1 ] || continue
+      for t in vfat exfat ext4; do
+        mount -t $t -o ro,nosuid,nodev,noexec "/dev/${p##*/}" /C/USB 2>/dev/null && break 2
+      done
+    done
+  done
+}
+usb & w=$!
+su -s /bin/sh "$U" -c "HOME='/C/Users/$U' DISPLAY=:0 XDG_RUNTIME_DIR=/C/Windows/Temp dbus-run-session /C/Windows/System32/metro-user"
+kill $w

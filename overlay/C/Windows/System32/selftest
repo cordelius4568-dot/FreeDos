@@ -1,0 +1,17 @@
+#!/bin/sh
+# CI smoke test (only with metro.test)
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+run() {
+  [ "$(ls /sys/class/net)" = lo ] &&
+  echo test-passphrase-123 | zpool create -f -O encryption=on -O keyformat=passphrase -O mountpoint=/C/Users -o cachefile=none C /dev/vda &&
+  echo secret > /C/Users/probe &&
+  zpool export C &&
+  zpool import -N -d /dev C &&
+  echo test-passphrase-123 | zfs load-key C &&
+  zfs mount -a &&
+  [ "$(cat /C/Users/probe)" = secret ] &&
+  zpool export C &&
+  Xorg -version
+}
+run && echo METRO-TEST-OK
+poweroff -f

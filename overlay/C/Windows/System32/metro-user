@@ -1,0 +1,5 @@
+#!/bin/sh
+cd "$HOME" || exit 1
+export GSK_RENDERER=cairo   # GTK4 without GPU drivers
+openbox &
+exec "/C/Program Files/Common Files/Metro/metro"

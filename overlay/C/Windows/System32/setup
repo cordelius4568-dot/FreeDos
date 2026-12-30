@@ -1,0 +1,25 @@
+#!/bin/sh
+U=$(cat /etc/metro-user)
+echo "No vault found. A new encrypted C: pool will be created."
+echo "Fixed disks:"
+for d in /sys/block/sd* /sys/block/nvme*n* /sys/block/vd*; do
+  [ -e "$d" ] && [ "$(cat $d/removable)" = 0 ] &&
+    echo "  ${d##*/}  $(( $(cat $d/size) / 2097152 )) GiB  $(cat $d/device/model 2>/dev/null)"
+done
+printf "Disk name (empty = cancel): "; read -r n
+case $n in ""|*[!a-z0-9]*) exit 1 ;; esac
+[ -b "/dev/$n" ] && [ "$(cat /sys/block/$n/removable 2>/dev/null)" = 0 ] || { echo "Invalid disk"; exit 1; }
+printf "/dev/%s will be COMPLETELY ERASED. Type ERASE to confirm: " "$n"; read -r ok
+[ "$ok" = ERASE ] || exit 1
+disk=/dev/$n
+for l in /dev/disk/by-id/*; do [ "$(readlink -f "$l")" = "/dev/$n" ] && { disk=$l; break; }; done
+echo "Passphrase: at least 8 characters; a long sentence is best. If forgotten, data cannot be recovered."
+zpool create -f -o ashift=12 -o cachefile=none \
+  -O encryption=aes-256-gcm -O keyformat=passphrase -O keylocation=prompt \
+  -O compression=zstd -O atime=off -O exec=off -O setuid=off -O devices=off \
+  -O mountpoint=none C "$disk" || exit 1
+zfs create -o mountpoint=/C/Users C/Users &&
+zfs create "C/Users/$U" &&
+zfs create "C/Users/$U/Desktop" &&
+zfs create -o copies=2 "C/Users/$U/Documents" || exit 1
+zfs unmount -a; zfs unload-key C
