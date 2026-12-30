@@ -24,6 +24,9 @@ make -C "$KS" -j"$(nproc)" prepare
 tar xf "$ROOT/sources/zfs-2.4.5.tar.gz"
 (cd zfs-2.4.5 && ./configure --enable-linux-builtin --with-config=kernel \
    --with-linux="$KS" --with-linux-obj="$KS" && ./copy-builtin "$KS")
+# ZFS built-in objects carry .eh_frame (unused: the kernel unwinds with ORC); discard it at link time
+sed -i 's|^\tDISCARDS$|\t/DISCARD/ : { *(.eh_frame) }\n\tDISCARDS|' "$KS/arch/x86/kernel/vmlinux.lds.S"
+grep -qF '*(.eh_frame)' "$KS/arch/x86/kernel/vmlinux.lds.S" || { echo "linker script patch failed"; exit 1; }
 (cd "$KS" && scripts/kconfig/merge_config.sh -m .config "$ROOT/config/kernel.fragment" && make olddefconfig)
 for o in ZFS FAT_DEFAULT_UTF8 LOCK_DOWN_KERNEL_FORCE_CONFIDENTIALITY BLK_DEV_INITRD RD_ZSTD UNIX DRM_SIMPLEDRM; do
   grep -qx "CONFIG_$o=y" "$KS/.config" || { echo "MISSING: $o"; exit 1; }
